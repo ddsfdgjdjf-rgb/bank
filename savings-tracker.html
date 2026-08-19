@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>شقاقة - تتبع الادخار اليومي</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: linear-gradient(160deg, #0f2027, #203a43, #2c5364);
+    min-height: 100vh;
+    color: #eee;
+    padding: 16px;
+  }
+  .container { max-width: 480px; margin: 0 auto; }
+  header { text-align: center; margin: 20px 0 24px; }
+  header h1 { font-size: 22px; font-weight: 600; }
+  header p { color: #9fb3c8; font-size: 13px; margin-top: 4px; }
+
+  .total-card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px;
+    padding: 24px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .total-card .label { color: #9fb3c8; font-size: 13px; margin-bottom: 6px; }
+  .total-card .amount { font-size: 40px; font-weight: 700; color: #4ade80; }
+  .total-card .amount span { font-size: 18px; color: #9fb3c8; }
+  .stats-row { display: flex; gap: 10px; margin-top: 16px; }
+  .stat-box {
+    flex: 1;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .stat-box .num { font-size: 18px; font-weight: 700; }
+  .stat-box .lbl { font-size: 11px; color: #9fb3c8; margin-top: 2px; }
+
+  .add-card {
+    background: rgba(255,255,255,0.06);
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .amount-input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  input[type=number] {
+    flex: 1;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 14px;
+    color: #fff;
+    font-size: 18px;
+    text-align: center;
+  }
+  input[type=number]:focus { outline: none; border-color: #4ade80; }
+  .quick-btns { display: flex; gap: 8px; margin-bottom: 12px; }
+  .quick-btns button {
+    flex: 1;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #eee;
+    border-radius: 10px;
+    padding: 8px;
+    font-size: 13px;
+  }
+  .add-btn {
+    width: 100%;
+    background: #4ade80;
+    color: #06281a;
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .add-btn:disabled { opacity: 0.5; }
+  .add-btn.done { background: #6b7280; color: #eee; }
+
+  .history-title { font-size: 15px; color: #9fb3c8; margin: 6px 0 10px; }
+  .entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+  }
+  .entry .date { font-size: 14px; }
+  .entry .date .day { color: #9fb3c8; font-size: 11px; display: block; margin-top: 2px; }
+  .entry .amt { font-weight: 700; color: #4ade80; }
+  .entry button {
+    background: transparent;
+    border: none;
+    color: #ef4444;
+    font-size: 16px;
+    padding: 4px 8px;
+    margin-right: 4px;
+  }
+  .empty { text-align: center; color: #9fb3c8; padding: 30px 0; font-size: 14px; }
+  .loading { text-align: center; padding: 40px; color: #9fb3c8; }
+
+  .warn-banner {
+    display: none;
+    background: rgba(239,68,68,0.15);
+    border: 1px solid rgba(239,68,68,0.4);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    text-align: center;
+    font-size: 14px;
+    color: #fecaca;
+  }
+  .warn-banner.show { display: block; }
+  .warn-banner b { color: #fca5a5; }
+
+  .email-card {
+    background: rgba(255,255,255,0.04);
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .email-card span.icon { font-size: 16px; }
+  .email-card input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #eee;
+    font-size: 14px;
+    padding: 4px;
+    text-align: right;
+  }
+  .email-card input:focus { outline: none; }
+  .email-card input::placeholder { color: #6b7f92; }  .type-toggle { display: flex; gap: 8px; margin-bottom: 12px; }
+  .type-toggle button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.06);
+    color: #9fb3c8;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .type-toggle button.active-deposit { background: rgba(74,222,128,0.2); border-color: #4ade80; color: #4ade80; }
+  .type-toggle button.active-withdraw { background: rgba(239,68,68,0.2); border-color: #ef4444; color: #f87171; }
+
+  .add-btn.withdraw-mode { background: #ef4444; color: #2a0a0a; }
+
+  .entry .amt.withdraw { color: #f87171; }
+  .entry .type-icon { font-size: 12px; margin-left: 6px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🐷 شقاقة</h1>
+    <p>سجّل مبلغك اليومي وشوف مدخراتك تكبر</p>
+  </header>
+
+  <div id="loadingMsg" class="loading">جارِ التحميل...</div>
+
+  <div id="app" style="display:none">
+    <div class="email-card">
+      <span class="icon">👤</span>
+      <input type="text" id="ownerName" placeholder="اسمك أو ايميلك (اختياري)" onchange="saveOwner()">
+    </div>
+    <div class="warn-banner" id="warnBanner"></div>
+    <div class="total-card">
+      <div class="label">إجمالي المدخرات</div>
+      <div class="amount" id="totalAmount">0 <span>د.ل</span></div>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="num" id="dayCount">0</div>
+          <div class="lbl">عدد الأيام</div>
+        </div>
+        <div class="stat-box">
+          <div class="num" id="streakCount">0</div>
+          <div class="lbl">أيام متتالية</div>
+        </div>
+        <div class="stat-box">
+          <div class="num" id="avgAmount">0</div>
+          <div class="lbl">متوسط اليوم</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="add-card">
+      <div class="type-toggle">
+        <button id="depositTypeBtn" class="active-deposit" onclick="setType('deposit')">➕ إيداع</button>
+        <button id="withdrawTypeBtn" onclick="setType('withdraw')">➖ خصم</button>
+      </div>
+      <div class="amount-input-row">
+        <input type="number" id="amountInput" placeholder="المبلغ" value="50">
+      </div>
+      <div class="quick-btns">
+        <button onclick="setAmount(25)">25</button>
+        <button onclick="setAmount(50)">50</button>
+        <button onclick="setAmount(100)">100</button>
+        <button onclick="setAmount(200)">200</button>
+      </div>
+      <button class="add-btn" id="addBtn" onclick="addToday()">تسجيل ادخار اليوم</button>
+    </div>
+
+    <div class="history-title">السجل</div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<script>
+let entries = {}; // date-string -> array of {id, type: 'deposit'|'withdraw', amount}
+let currentType = 'deposit';
+
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function setAmount(v) {
+  document.getElementById('amountInput').value = v;
+}
+
+function setType(t) {
+  currentType = t;
+  const dBtn = document.getElementById('depositTypeBtn');
+  const wBtn = document.getElementById('withdrawTypeBtn');
+  const addBtn = document.getElementById('addBtn');
+  dBtn.classList.remove('active-deposit');
+  wBtn.classList.remove('active-withdraw');
+  if (t === 'deposit') {
+    dBtn.classList.add('active-deposit');
+    addBtn.classList.remove('withdraw-mode');
+  } else {
+    wBtn.classList.add('active-withdraw');
+    addBtn.classList.add('withdraw-mode');
+  }
+  render();
+}
+
+function migrateEntry(v) {
+  // old format stored a single number per day; convert to transaction array
+  if (typeof v === 'number') {
+    return [{ id: 't' + Date.now(), type: 'deposit', amount: v }];
+  }
+  return v;
+}
+
+async function loadData() {
+  try {
+    const raw = localStorage.getItem('piggybank-entries');
+    const parsed = raw ? JSON.parse(raw) : {};
+    entries = {};
+    for (const k of Object.keys(parsed)) {
+      entries[k] = migrateEntry(parsed[k]);
+    }
+  } catch (e) {
+    entries = {};
+  }
+  try {
+    const owner = localStorage.getItem('piggybank-owner');
+    if (owner) document.getElementById('ownerName').value = owner;
+  } catch (e) {}
+  document.getElementById('loadingMsg').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  render();
+}
+
+async function saveOwner() {
+  const val = document.getElementById('ownerName').value.trim();
+  try {
+    localStorage.setItem('piggybank-owner', val);
+  } catch (e) {
+    console.error('Save owner failed', e);
+  }
+}
+
+async function saveData() {
+  try {
+    localStorage.setItem('piggybank-entries', JSON.stringify(entries));
+  } catch (e) {
+    console.error('Save failed', e);
+  }
+}
+
+async function addToday() {
+  const val = parseFloat(document.getElementById('amountInput').value);
+  if (!val || val <= 0) return;
+  const key = todayKey();
+  if (!entries[key]) entries[key] = [];
+  entries[key].push({ id: 't' + Date.now(), type: currentType, amount: val });
+  await saveData();
+  render();
+}
+
+async function removeTransaction(dateKey, txId) {
+  if (!entries[dateKey]) return;
+  entries[dateKey] = entries[dateKey].filter(t => t.id !== txId);
+  if (entries[dateKey].length === 0) delete entries[dateKey];
+  await saveData();
+  render();
+}
+
+function dayName(dateStr) {
+  const days = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  const d = new Date(dateStr);
+  return days[d.getDay()];
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr);
+  return d.getDate() + '/' + (d.getMonth()+1) + '/' + d.getFullYear();
+}
+
+function dayNet(dateKey) {
+  const txs = entries[dateKey] || [];
+  return txs.reduce((s,t) => s + (t.type === 'withdraw' ? -t.amount : t.amount), 0);
+}
+
+function computeStreak(keys) {
+  const sorted = keys.slice().sort().reverse();
+  if (sorted.length === 0) return 0;
+  let streak = 0;
+  let cursor = new Date();
+  cursor.setHours(0,0,0,0);
+  for (let i = 0; i < 400; i++) {
+    const key = cursor.getFullYear() + '-' + String(cursor.getMonth()+1).padStart(2,'0') + '-' + String(cursor.getDate()).padStart(2,'0');
+    const txs = entries[key];
+    const hasDeposit = txs && txs.some(t => t.type === 'deposit');
+    if (hasDeposit) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+function render() {
+  const keys = Object.keys(entries);
+  const total = keys.reduce((s,k) => s + dayNet(k), 0);
+  const depositDays = keys.filter(k => (entries[k]||[]).some(t => t.type === 'deposit'));
+  const count = depositDays.length;
+  const avg = count ? Math.round(total / count) : 0;
+  const streak = computeStreak(keys);
+
+  document.getElementById('totalAmount').innerHTML = total.toLocaleString() + ' <span>د.ل</span>';
+  document.getElementById('dayCount').textContent = count;
+  document.getElementById('streakCount').textContent = streak;
+  document.getElementById('avgAmount').textContent = avg;
+
+  const today = todayKey();
+  const addBtn = document.getElementById('addBtn');
+  const todayHasDeposit = entries[today] && entries[today].some(t => t.type === 'deposit');
+  if (currentType === 'deposit') {
+    addBtn.textContent = todayHasDeposit ? '✓ تم الإيداع اليوم — إضافة إيداع آخر' : 'تسجيل ادخار اليوم';
+  } else {
+    addBtn.textContent = 'تسجيل خصم';
+  }
+
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yKey = yesterday.getFullYear() + '-' + String(yesterday.getMonth()+1).padStart(2,'0') + '-' + String(yesterday.getDate()).padStart(2,'0');
+  const yHasDeposit = entries[yKey] && entries[yKey].some(t => t.type === 'deposit');
+  const banner = document.getElementById('warnBanner');
+  if (!todayHasDeposit && count > 0 && !yHasDeposit) {
+    banner.innerHTML = '⚠️ انكسر الالتزام! فاتك يوم وما سجّلت. <b>سجّل اليوم عشان تبدأ من جديد</b>';
+    banner.classList.add('show');
+  } else if (!todayHasDeposit && streak >= 1) {
+    banner.innerHTML = '⏳ عندك سلسلة <b>' + streak + '</b> يوم متتالي — لا تخليها تنكسر، سجّل اليوم!';
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+
+  const list = document.getElementById('historyList');
+  const allTx = [];
+  for (const k of keys) {
+    for (const t of entries[k]) {
+      allTx.push({ dateKey: k, ...t });
+    }
+  }
+  if (allTx.length === 0) {
+    list.innerHTML = '<div class="empty">لسا ما سجّلت شي، ابدأ اليوم! 💪</div>';
+    return;
+  }
+  allTx.sort((a,b) => b.dateKey.localeCompare(a.dateKey) || (b.id > a.id ? 1 : -1));
+  list.innerHTML = allTx.map(t => `
+    <div class="entry">
+      <div class="date">${formatDate(t.dateKey)}<span class="day">${dayName(t.dateKey)}</span></div>
+      <div style="display:flex;align-items:center">
+        <span class="amt ${t.type === 'withdraw' ? 'withdraw' : ''}">
+          <span class="type-icon">${t.type === 'withdraw' ? '➖' : '➕'}</span>${t.amount.toLocaleString()} د.ل
+        </span>
+        <button onclick="removeTransaction('${t.dateKey}','${t.id}')">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+loadData();
+</script>
+</body>
+</html>
